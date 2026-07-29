@@ -61,6 +61,17 @@ function random(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+function pick<T>(items: T[]) {
+  return items[random(0, items.length - 1)];
+}
+
+function firstFactor(value: number) {
+  for (let factor = 2; factor <= Math.sqrt(value); factor += 1) {
+    if (value % factor === 0) return factor;
+  }
+  return null;
+}
+
 function superscript(value: number) {
   const digits: Record<string, string> = {
     "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
@@ -69,58 +80,81 @@ function superscript(value: number) {
   return String(value).split("").map((digit) => digits[digit]).join("");
 }
 
-function makeQuestion(skill: Skill): Question {
+const normalPrimes = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+const normalComposites = [21, 25, 27, 33, 35, 39, 49, 51, 55, 57, 63, 65, 69, 75, 77, 81, 85, 87, 91, 93, 95, 99];
+const hardPrimes = [37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+const hardComposites = [39, 49, 51, 57, 69, 77, 87, 91, 93];
+
+function makeQuestion(skill: Skill, hardMode: boolean): Question {
   const id = `${skill}-${Date.now()}-${Math.random()}`;
+  const modeLabel = hardMode ? "Hard mode · " : "";
 
   if (skill === "squares") {
-    const base = random(1, 20);
+    const base = hardMode ? random(13, 20) : random(6, 20);
+    const reverse = hardMode && Math.random() > 0.5;
     return {
-      id, skill, kicker: "Square it", prompt: `What is ${base}²?`,
-      answer: String(base ** 2),
-      explanation: `${base} × ${base} = ${base ** 2}.`,
+      id, skill, kicker: `${modeLabel}${reverse ? "Find the square root" : "Square it"}`,
+      prompt: reverse ? `Which positive whole number has a square of ${base ** 2}?` : `What is ${base}²?`,
+      answer: String(reverse ? base : base ** 2),
+      explanation: reverse
+        ? `${base} × ${base} = ${base ** 2}, so the positive square root is ${base}.`
+        : `${base} × ${base} = ${base ** 2}.`,
     };
   }
 
   if (skill === "cubes") {
-    const base = random(1, 10);
+    const base = hardMode ? random(6, 10) : random(3, 10);
+    const reverse = hardMode && Math.random() > 0.5;
     return {
-      id, skill, kicker: "Cube it", prompt: `What is ${base}³?`,
-      answer: String(base ** 3),
-      explanation: `${base} × ${base} × ${base} = ${base ** 3}.`,
+      id, skill, kicker: `${modeLabel}${reverse ? "Find the cube root" : "Cube it"}`,
+      prompt: reverse ? `Which whole number has a cube of ${base ** 3}?` : `What is ${base}³?`,
+      answer: String(reverse ? base : base ** 3),
+      explanation: reverse
+        ? `${base} × ${base} × ${base} = ${base ** 3}, so the cube root is ${base}.`
+        : `${base} × ${base} × ${base} = ${base ** 3}.`,
     };
   }
 
   if (skill === "powers") {
-    const exponent = random(1, 12);
+    const exponent = hardMode ? random(8, 12) : random(4, 12);
+    const reverse = hardMode && Math.random() > 0.5;
     return {
-      id, skill, kicker: "Double up", prompt: `What is 2${superscript(exponent)}?`,
-      answer: String(2 ** exponent),
-      explanation: `Start at 1 and double ${exponent} time${exponent === 1 ? "" : "s"} to get ${2 ** exponent}.`,
+      id, skill, kicker: `${modeLabel}${reverse ? "Find the exponent" : "Double up"}`,
+      prompt: reverse ? `2 to what power equals ${2 ** exponent}?` : `What is 2${superscript(exponent)}?`,
+      answer: String(reverse ? exponent : 2 ** exponent),
+      explanation: reverse
+        ? `2${superscript(exponent)} = ${2 ** exponent}, so the exponent is ${exponent}.`
+        : `Start at 1 and double ${exponent} times to get ${2 ** exponent}.`,
     };
   }
 
   if (skill === "primes") {
-    const value = random(2, 100);
+    const shouldBePrime = Math.random() > 0.5;
+    const value = pick(
+      shouldBePrime
+        ? (hardMode ? hardPrimes : normalPrimes)
+        : (hardMode ? hardComposites : normalComposites)
+    );
     const prime = isPrime(value);
+    const factor = firstFactor(value);
     return {
-      id, skill, kicker: "Prime or composite?", prompt: `Is ${value} a prime number?`,
+      id, skill, kicker: `${modeLabel}Prime or composite?`, prompt: `Is ${value} a prime number?`,
       answer: prime ? "Prime" : "Not prime",
       options: ["Prime", "Not prime"],
       explanation: prime
         ? `${value} has exactly two factors: 1 and ${value}.`
-        : `${value} has more than two factors, so it is composite.`,
+        : `${value} = ${factor} × ${factor ? value / factor : "?"}, so it has more than two factors.`,
     };
   }
 
-  const divisor = random(1, 10);
-  const divisible = divisor === 1 || Math.random() > 0.5;
-  let value = divisor * random(4, 99);
+  const divisor = hardMode ? pick([3, 4, 6, 7, 8, 9]) : random(2, 10);
+  const divisible = Math.random() > 0.5;
+  let value = divisor * (hardMode ? random(120, 1350) : random(12, 125));
   if (!divisible) {
-    do value += 1;
-    while (value % divisor === 0);
+    value += random(1, divisor - 1);
   }
   return {
-    id, skill, kicker: `Divisibility test for ${divisor}`,
+    id, skill, kicker: `${modeLabel}Divisibility test for ${divisor}`,
     prompt: `Is ${value} divisible by ${divisor}?`,
     answer: value % divisor === 0 ? "Yes" : "No",
     options: ["Yes", "No"],
@@ -128,13 +162,27 @@ function makeQuestion(skill: Skill): Question {
   };
 }
 
-function makeRound(choice: Choice) {
-  if (choice !== "mixed") return Array.from({ length: 10 }, () => makeQuestion(choice));
+function makeRound(choice: Choice, hardMode: boolean) {
+  if (choice !== "mixed") {
+    const questions: Question[] = [];
+    const prompts = new Set<string>();
+    let attempts = 0;
+    while (questions.length < 10 && attempts < 100) {
+      const question = makeQuestion(choice, hardMode);
+      attempts += 1;
+      if (!prompts.has(question.prompt)) {
+        questions.push(question);
+        prompts.add(question.prompt);
+      }
+    }
+    while (questions.length < 10) questions.push(makeQuestion(choice, hardMode));
+    return questions;
+  }
   const order: Skill[] = [
     "squares", "cubes", "powers", "primes", "divisibility",
     "squares", "cubes", "powers", "primes", "divisibility",
   ];
-  return order.map(makeQuestion);
+  return order.map((skill) => makeQuestion(skill, hardMode));
 }
 
 const primes = Array.from({ length: 99 }, (_, index) => index + 2).filter(isPrime);
@@ -149,6 +197,7 @@ export default function NumberLab() {
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
+  const [hardMode, setHardMode] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   const question = questions[index];
@@ -157,9 +206,13 @@ export default function NumberLab() {
   const choiceName = choice === "mixed" ? "Mixed challenge" : names[choice];
 
   useEffect(() => {
-    const saved = Number(window.localStorage.getItem("number-lab-best") || 0);
-    setBest(saved);
+    setHardMode(window.localStorage.getItem("number-lab-hard-mode") === "true");
   }, []);
+
+  useEffect(() => {
+    const storageKey = hardMode ? "number-lab-best-hard" : "number-lab-best";
+    setBest(Number(window.localStorage.getItem(storageKey) || 0));
+  }, [hardMode]);
 
   useEffect(() => {
     if (question && !checked && !question.options) input.current?.focus();
@@ -182,13 +235,22 @@ export default function NumberLab() {
   }
 
   function start() {
-    setQuestions(makeRound(choice));
+    setQuestions(makeRound(choice, hardMode));
     setIndex(0);
     setAnswer("");
     setChecked(false);
     setCorrect(false);
     setScore(0);
     setStreak(0);
+  }
+
+  function changeDifficulty(nextHardMode: boolean) {
+    setHardMode(nextHardMode);
+    setQuestions([]);
+    setIndex(0);
+    setAnswer("");
+    setChecked(false);
+    window.localStorage.setItem("number-lab-hard-mode", String(nextHardMode));
   }
 
   function mark(value: string) {
@@ -212,7 +274,10 @@ export default function NumberLab() {
     if (nextIndex === 10) {
       const nextBest = Math.max(best, score);
       setBest(nextBest);
-      window.localStorage.setItem("number-lab-best", String(nextBest));
+      window.localStorage.setItem(
+        hardMode ? "number-lab-best-hard" : "number-lab-best",
+        String(nextBest)
+      );
     }
     setIndex(nextIndex);
     setAnswer("");
@@ -221,16 +286,30 @@ export default function NumberLab() {
   }
 
   return (
-    <main>
+    <>
+      <header className="site-header">
+        <div className="wrap header-inner">
+          <a className="brand" href="#" aria-label="Mathkari Number Lab home">
+            <img src="./mathkari-logo.svg" alt="" />
+            <span><strong>Mathkari</strong><small>Number Lab</small></span>
+          </a>
+          <nav aria-label="Number Lab">
+            <a href="#practice">Practice</a>
+            <a href="#facts">Fact bank</a>
+            <DifficultySwitch hardMode={hardMode} onChange={changeDifficulty} compact />
+          </nav>
+        </div>
+      </header>
+      <main>
       <section className="hero">
         <div className="grid-wash" aria-hidden="true" />
         <span className="shape shape-one" aria-hidden="true" />
         <span className="shape shape-two" aria-hidden="true" />
         <div className="wrap hero-layout">
           <div className="hero-copy">
-            <div className="eyebrow"><span>✦</span> Five number skills. One sharp mind.</div>
+            <div className="eyebrow"><span>✦</span> Mathkari Number Lab</div>
             <h1>Build your <em>number power.</em></h1>
-            <p>Learn the patterns, practise one skill at a time, or take a ten-question mixed challenge with instant feedback.</p>
+            <p>Expertly structured number practice from Mathkari. Learn the patterns, choose your challenge, and make every fact stick.</p>
             <div className="hero-actions">
               <button className="primary" onClick={() => selectSkill("mixed")}>Start mixed challenge <span>→</span></button>
               <a className="secondary" href="#facts">Open the fact bank</a>
@@ -239,13 +318,13 @@ export default function NumberLab() {
           <aside className="mission">
             <span className="mission-mark">10</span>
             <p className="label">Today&apos;s mission</p>
-            <h2>Ten questions. Ready?</h2>
+            <h2>{hardMode ? "Hard mode. Bring it on." : "Ten questions. Ready?"}</h2>
             <div className="mission-stats">
               <div><strong>5</strong><span>Skills</span></div>
               <div><strong>10</strong><span>Questions</span></div>
-              <div><strong>{best}/10</strong><span>Best</span></div>
+              <div><strong>{best}/10</strong><span>{hardMode ? "Hard best" : "Best"}</span></div>
             </div>
-            <p className="mission-note"><span>⚡</span> No timer. Think carefully, then try to beat your best.</p>
+            <p className="mission-note"><span>⚡</span> {hardMode ? "Upper ranges, reverse questions and deceptive number tests." : "No trivial 1² or 1³ questions—just useful, confidence-building recall."}</p>
           </aside>
         </div>
       </section>
@@ -276,11 +355,20 @@ export default function NumberLab() {
           {!question && !finished && (
             <div className="ready">
               <div className="ready-main">
-                <p className="label gold">Practice zone</p>
+                <p className="label gold">{hardMode ? "Hard mode · Practice zone" : "Practice zone"}</p>
                 <h2>{choiceName}</h2>
                 <p>{choice === "mixed"
-                  ? "Two questions from every skill. A clear way to see what is secure and what needs another look."
-                  : `Ten focused ${names[choice].toLowerCase()} questions, with an explanation after every answer.`}</p>
+                  ? hardMode
+                    ? "Two demanding questions from every skill, using upper ranges, reverse recall and deceptive composites."
+                    : "Two questions from every skill. Trivial examples are removed so each question gives useful practice."
+                  : `Ten focused ${names[choice].toLowerCase()} questions at ${hardMode ? "the toughest end of the range" : "a purposeful normal level"}, with an explanation after every answer.`}</p>
+                <div className="difficulty-card">
+                  <div>
+                    <strong>{hardMode ? "Hard mode is on" : "Normal mode"}</strong>
+                    <span>{hardMode ? "Only high-challenge questions" : "Balanced practice without throwaway questions"}</span>
+                  </div>
+                  <DifficultySwitch hardMode={hardMode} onChange={changeDifficulty} />
+                </div>
                 <button className="primary" onClick={start}>Start 10 questions <span>→</span></button>
               </div>
               <aside className="ready-side">
@@ -301,7 +389,7 @@ export default function NumberLab() {
               <div className="quiz">
                 <div className="quiz-main">
                   <div className="quiz-meta">
-                    <div><p className="label gold">Question {index + 1} of 10</p><strong>{names[question.skill]}</strong></div>
+                    <div><p className="label gold">Question {index + 1} of 10</p><strong>{names[question.skill]} {hardMode && <span className="hard-badge">Hard</span>}</strong></div>
                     <div className="score-line"><span>✓ {score}</span><span>🔥 {streak}</span></div>
                   </div>
                   <div className="question">
@@ -360,7 +448,7 @@ export default function NumberLab() {
 
           {finished && (
             <div className="results">
-              <div className="result-score"><span>★</span><p className="label">Round complete</p><h2>{sessionMessage}</h2><strong>{score}<small>/10</small></strong></div>
+              <div className="result-score"><span>★</span><p className="label">{hardMode ? "Hard round complete" : "Round complete"}</p><h2>{sessionMessage}</h2><strong>{score}<small>/10</small></strong></div>
               <div className="result-actions">
                 <p className="label gold">Your result</p>
                 <h2>{score >= 8 ? "Brilliant recall." : "Every round builds fluency."}</h2>
@@ -397,8 +485,15 @@ export default function NumberLab() {
           </div>
         </section>
       </section>
-      <footer><div className="wrap"><strong>Number Lab</strong><span>Maths practice that makes patterns stick.</span></div></footer>
-    </main>
+      <footer>
+        <div className="wrap">
+          <span className="footer-brand"><img src="./mathkari-logo.svg" alt="" /><strong>Mathkari Number Lab</strong></span>
+          <span>Expert, friendly maths practice from Highgate.</span>
+          <a href="https://mathkari.com">Visit mathkari.com</a>
+        </div>
+      </footer>
+      </main>
+    </>
   );
 }
 
@@ -408,4 +503,27 @@ function Fact({ title, subtitle, number, children }: { title: string; subtitle: 
 
 function FactList({ items }: { items: string[] }) {
   return <div className="fact-list">{items.map((item) => <span key={item}>{item}</span>)}</div>;
+}
+
+function DifficultySwitch({
+  hardMode,
+  onChange,
+  compact = false,
+}: {
+  hardMode: boolean;
+  onChange: (next: boolean) => void;
+  compact?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={hardMode}
+      className={`difficulty-switch ${hardMode ? "on" : ""} ${compact ? "compact" : ""}`}
+      onClick={() => onChange(!hardMode)}
+    >
+      <span className="switch-track"><span /></span>
+      <span className="switch-label">{hardMode ? "Hard mode" : "Normal"}</span>
+    </button>
+  );
 }

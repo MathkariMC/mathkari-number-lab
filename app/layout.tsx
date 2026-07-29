@@ -16,11 +16,11 @@ const publicUrl = "https://mathkarimc.github.io/mathkari-number-lab";
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicUrl),
-  title: "Number Lab",
+  title: "Mathkari Number Lab",
   description:
     "Five number skills. One sharp mind. Practise essential number facts with instant feedback.",
   openGraph: {
-    title: "Number Lab",
+    title: "Mathkari Number Lab",
     description: "Five number skills. One sharp mind.",
     type: "website",
     url: publicUrl,
@@ -29,13 +29,13 @@ export const metadata: Metadata = {
         url: `${publicUrl}/og.png`,
         width: 1731,
         height: 909,
-        alt: "Number Lab",
+        alt: "Mathkari Number Lab",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Number Lab",
+    title: "Mathkari Number Lab",
     description: "Five number skills. One sharp mind.",
     images: [`${publicUrl}/og.png`],
   },

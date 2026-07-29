@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import NumberLab from "./NumberLab";
 
 export const metadata: Metadata = {
-  title: "Number Lab",
+  title: "Mathkari Number Lab",
   description:
     "Practise square numbers, cube numbers, powers of 2, prime numbers and divisibility tests with instant feedback.",
 };
