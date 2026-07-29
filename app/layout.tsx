@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,34 +12,38 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") ?? "localhost:3001";
-  const protocol = host.includes("localhost") ? "http" : "https";
-  const origin = `${protocol}://${host}`;
+const publicUrl = "https://mathkarimc.github.io/mathkari-number-lab";
 
-  return {
+export const metadata: Metadata = {
+  metadataBase: new URL(publicUrl),
+  title: "Number Lab",
+  description:
+    "Five number skills. One sharp mind. Practise essential number facts with instant feedback.",
+  openGraph: {
     title: "Number Lab",
-    description:
-      "Five number skills. One sharp mind. Practise essential number facts with instant feedback.",
-    openGraph: {
-      title: "Number Lab",
-      description: "Five number skills. One sharp mind.",
-      type: "website",
-      images: [{ url: `${origin}/og.png`, width: 1731, height: 909, alt: "Number Lab" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Number Lab",
-      description: "Five number skills. One sharp mind.",
-      images: [`${origin}/og.png`],
-    },
-    icons: {
-      icon: "/favicon.svg",
-      shortcut: "/favicon.svg",
-    },
-  };
-}
+    description: "Five number skills. One sharp mind.",
+    type: "website",
+    url: publicUrl,
+    images: [
+      {
+        url: `${publicUrl}/og.png`,
+        width: 1731,
+        height: 909,
+        alt: "Number Lab",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Number Lab",
+    description: "Five number skills. One sharp mind.",
+    images: [`${publicUrl}/og.png`],
+  },
+  icons: {
+    icon: `${publicUrl}/favicon.svg`,
+    shortcut: `${publicUrl}/favicon.svg`,
+  },
+};
 
 export default function RootLayout({
   children,
